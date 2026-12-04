@@ -510,8 +510,8 @@ async function main() {
     for (const { dir, label } of gitRepos.values()) {
       const emails = [...new Set([...authors, globalEmail, git(dir, ['config', 'user.email'])].filter(Boolean))];
       if (!emails.length) continue;
-      const pats = emails.map(e => '--author=' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      const raw = git(dir, ['log', '--all', '--no-merges', `--since=${YEAR}-01-01T00:00:00`, `--until=${YEAR + 1}-01-01T00:00:00`, ...pats,
+      const pats = emails.map(e => '--author=' + e);
+      const raw = git(dir, ['log', '--all', '--no-merges', '--fixed-strings', `--since=${YEAR}-01-01T00:00:00`, `--until=${YEAR + 1}-01-01T00:00:00`, ...pats,
         '--format=%x1e%H%x09%aI%x09%(trailers:key=Co-authored-by,valueonly,separator=%x1f)', '--numstat']);
       if (raw == null) continue;
       const r = (repos[label] ||= { commits: 0, added: 0, removed: 0, byMonth: {}, firstDate: null, lastDate: null, nightCommits: 0, weekendCommits: 0, claudeCoAuthored: 0 });
