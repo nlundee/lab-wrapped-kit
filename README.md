@@ -1,5 +1,9 @@
 # Lab Wrapped 2026: datakit
 
+> **Hvem er dette for?** Denne kiten er laget for RnD KI-laben i Digdir og kollegaene vi har jobbet tett med i 2026, som en del av årsoppsummeringen Lab Wrapped 2026. Repoet er offentlig så det er lett å lese og dele, men det er ikke et generelt verktøy, og vi tar ikke imot svar fra andre. Koden kan du likevel gjerne se på eller gjenbruke etter lisensen.
+>
+> *English: a small, local-only kit for the RnD AI lab at Digdir (the Norwegian Digitalisation Agency) and its collaborators, used for our internal 2026 year-in-review. Public for transparency; not a general tool, and we only collect answers from the team.*
+
 Et valgfritt tillegg til Lab Wrapped-skjemaet. Fyll ut skjemaet først. Vil du i tillegg bidra med tall fra din egen bruk av Claude, kan du bruke denne kiten. Det tar 5 til 10 minutter.
 
 **Frist: onsdag 9. desember.**
