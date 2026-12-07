@@ -8,7 +8,7 @@ Denne fila beskriver nøyaktig hva `collect.mjs` leser, hva den skriver ut og hv
   - Fra hver linje: tidspunkt, modellnavn, tokenforbruk, navn på verktøy, skills, MCP-servere og subagent-typer, og arbeidsmappa (`cwd`) for å avgjøre om økta er et lab-prosjekt.
   - Promptteksten og Claudes svar leses lokalt bare for å telle (ord, mønstre som «takk», tankestreker). Teksten lagres ikke og skrives aldri ut.
   - Bash-kommandoer sjekkes bare for om de inneholder `git ... commit`.
-- **Git** i lab-repoene du velger med `--lab` eller som `--auto` finner: `git rev-parse`, `git remote get-url origin` (for repo-navnet), `git config user.email` og `git log` med antall linjer per commit. Commit-meldinger leses ikke.
+- **Git** i repoene som er tatt med (sikre lab-repoer og det du legger til med `--lab`): `git rev-parse`, `git remote get-url origin` (for repo-navnet), `git config user.email` og `git log` med antall linjer per commit. Commit-meldinger leses ikke.
 - **Med `--auto`** leter skriptet også etter git-repoer på maskinen din, se under.
 - **Ingen nettverk.** Skriptet importerer bare `fs`, `os`, `path`, `child_process` (for `git`), `worker_threads` og `url` fra Node.
 
@@ -19,10 +19,12 @@ Denne fila beskriver nøyaktig hva `collect.mjs` leser, hva den skriver ut og hv
 Alt skjer lokalt. `--auto` gjør heller ingen nettverkskall, og bruker ikke `gh` eller GitHub-API-et.
 
 - **Hvor den leter:** mappene `~`, `~/code`, `~/kode`, `~/dev`, `~/src`, `~/projects`, `~/repos`, `~/git`, `~/Documents`, `~/Desktop` og `~/work`, med ett nivå undermapper, pluss mappene der du har brukt Claude Code i år (og mappene ved siden av dem). Den hopper over `node_modules`, `Library`, `.Trash` og andre skjulte mapper, og gir seg etter 20 sekunder.
-- **Hva den leser i hvert repo:** bare `git config` (remote-adresser og `user.email`). Ikke kode eller historikk.
-- **Lab-repo:** et repo er lab når en remote (helst `origin`) peker på et av disse (eier/navn, uavhengig av store og små bokstaver): `digdir/genki`, `digdir/kunnskapsassistenten` og KA-varianter, `digdir/ki.norge.no` og `digdir/ki-norge`, `Altinn/altinn-studio`, `digdir/ai-review`, `digdir/headless-rag` og `digdir/digdir-headless-rag`, `digdir/brui` eller `Altinn/brui`, `digdir/skills` og `digdir/lab-*`. Andre repoer under `digdir/` eller `Altinn/` vises som «kanskje», men tas ikke med før du legger dem til.
-- **E-postene dine:** global `git config user.email`, `user.email` i hvert repo den fant, og GitHub-noreply-adresser (`<id>+<bruker>@users.noreply.github.com`) som står på commits i lab-repoene med samme forfatternavn som dine andre e-poster. De brukes bare til å finne dine commits.
-- **Oppsummering:** før JSON-en skriver skriptet en kort oppsummering i terminalen: lab-repoene (som eier/navn, ikke mappesti), «kanskje»-repoene og e-postene, maskert som `n***@digdir.no`. Oppsummeringen er ikke en del av JSON-en og lagres ikke.
+- **Hva den leser i hvert repo:** `git config` (remote-adresser og `user.email`). For kandidatene i tillegg antall av dine commits i året (`git log` med bare commit-id) og første linje med tekst i README. Ikke kode eller commit-meldinger.
+- **Sikre lab-repoer:** et repo tas med automatisk når en remote (helst `origin`) peker på et av disse (eier/navn, uavhengig av store og små bokstaver): `digdir/genki`, `digdir/kunnskapsassistenten` og KA-varianter, `digdir/ki.norge.no` og `digdir/ki-norge`, `Altinn/altinn-studio`, `Altinn/hekketid`, `digdir/ai-review`, `digdir/headless-rag` og `digdir/digdir-headless-rag`, `digdir/brui` eller `Altinn/brui`, `digdir/skills`, `digdir/aivar-lab` og `digdir/lab-*`.
+- **Kandidater:** alle andre repoer den fant. De vises i oppsummeringen, men tas ikke med før du legger dem til med `--lab eier/navn` (eller `--lab mappenavn=navn` for lokale repoer uten remote). I Claude Code-prompten foreslår Claude hvilke som hører til laben, og du bekrefter.
+- **E-postene dine:** global `git config user.email`, `user.email` i hvert repo den fant, og GitHub-noreply-adresser (`<id>+<bruker>@users.noreply.github.com`) som står på commits i repoene som er tatt med, med samme forfatternavn som dine andre e-poster. De brukes bare til å finne dine commits.
+- **Oppsummering:** før JSON-en skriver skriptet en oppsummering i terminalen (stderr): repoene som er tatt med, og alle kandidatene med eier/navn (eller «lokal, uten remote» og bare mappenavnet, aldri hele stien), antall Claude-økter i mappa, antall av dine commits i året og første linje i README (høyst 100 tegn). Til slutt e-postene, maskert som `n***@digdir.no`. Oppsummeringen er ikke en del av JSON-en og lagres ikke.
+- **All Claude Code-bruk telles.** Hvilke repoer som er tatt med, påvirker bare navnene i `projects` og `git`. Økter i andre mapper telles likevel, under navnet `other`.
 
 ## Sperren (privacy guard)
 
@@ -32,13 +34,13 @@ Før noe skrives ut, sjekkes hver nøkkel og hver tekstverdi i resultatet. Er en
 
 | Valg | Hva det gjør |
 | --- | --- |
-| `--auto` | Finner lab-repoene og e-postene dine selv (se over) og viser en oppsummering før JSON-en. Kan kombineres med alle andre valg. |
-| `--skip eier/navn,e-post` | Sammen med `--auto`: fjerner et lab-repo eller en e-post fra det `--auto` fant. |
+| `--auto` | Tar med de sikre lab-repoene, finner e-postene dine og viser kandidater (se over) før JSON-en. Kan kombineres med alle andre valg. |
+| `--skip eier/navn,e-post` | Sammen med `--auto`: fjerner et sikkert lab-repo eller en e-post fra det `--auto` fant. |
 | `--list` | Viser mappene der du har brukt Claude Code (antall økter, sti, git-remote). Bare i terminalen; ingen JSON. |
-| `--lab sti,sti[=navn]` | Lab-repoer eller mapper. En mappe som ikke er et git-repo tas med sammen med git-repoene rett under den. `=navn` gir et eget navn i resultatet. Med `--auto` kan du også skrive `eier/navn`, for eksempel `--lab digdir/aivar-lab`. |
+| `--lab sti,sti[=navn]` | Lab-repoer eller mapper. En mappe som ikke er et git-repo tas med sammen med git-repoene rett under den. `=navn` gir et eget navn i resultatet. Med `--auto` kan du også skrive `eier/navn` for en kandidat, for eksempel `--lab digdir/designsystemet`, eller `mappenavn=navn` for en lokal kandidat uten remote. |
 | `--lab-name navn` | Lab-navn for økter i mapper som er slettet lokalt (mappenavnet må være `navn` eller starte med `navn-`). |
 | `--author e-post,e-post` | Ekstra git-e-poster for å finne dine commits. Brukes bare lokalt, havner aldri i resultatet. Global og repo-lokal `user.email` brukes alltid. |
-| `--only-lab` | Teller bare økter i lab-prosjekter. Uten dette telles alt, men alt utenfor lab heter bare `other`. |
+| `--only-lab` | Valgfritt: teller bare økter i repoene som er tatt med. Standard er at all bruk telles, og alt annet heter bare `other`. |
 | `--omit felt,felt` | Fjerner felt før utskrift, med punktum som skille, for eksempel `claudeCode.topSkills` eller `fun.promptsWith.swears`. Fjernede felt listes i `omitted`. |
 | `--save [fil]` | Lagrer JSON-en. Uten filnavn: `~/lab-wrapped-2026-<brukernavn>.json`. Uten `--save` skrives ingenting til disk. |
 | `--year åå` | Annet år enn 2026. |
@@ -99,7 +101,7 @@ Tider er lokal tid på maskinen din. En «prompt» er en melding du selv skrev (
 
 ### `git`
 
-Bare repoene du valgte med `--lab` eller som `--auto` fant. Commits i 2026 på alle grener, uten merge-commits, der forfatteren har en av dine e-poster. Hver commit telles én gang.
+Bare repoene som er tatt med: de sikre lab-repoene fra `--auto` og det du la til med `--lab`. Commits i 2026 på alle grener, uten merge-commits, der forfatteren har en av dine e-poster. Hver commit telles én gang.
 
 - `reposScanned`: antall repoer lest.
 - `commits`, `added`, `removed`: commits og linjer lagt til og fjernet.

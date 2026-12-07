@@ -11,7 +11,7 @@ Et valgfritt tillegg til Lab Wrapped-skjemaet. Fyll ut skjemaet først. Vil du i
 ## Kort om personvern
 
 - **Ingen nettverk.** Skriptet gjør ingen nettverkskall, heller ikke med `--auto`. Det leser lokale filer og kjører lokale `git`-kommandoer, ingenting annet.
-- **Bare tall ut.** Resultatet er en JSON med antall, datoer, modellnavn, verktøy-, skill- og MCP-navn og navnene på lab-repoene du godkjenner.
+- **Bare tall ut.** Resultatet er en JSON med antall, datoer, modellnavn, verktøy-, skill- og MCP-navn og navnene på repoene du godkjenner.
 - **Dette forlater aldri maskinen:** prompttekst, svar fra Claude, filstier, e-postadresser, kode og commit-meldinger. Skriptet leser promptene lokalt for å telle (for eksempel ord og «takk»), men skriver aldri ut teksten.
 - **Innebygd sperre.** Inneholder resultatet en streng med `/`, `\`, `@`, linjeskift eller mer enn 64 tegn, stopper skriptet uten å skrive ut eller lagre noe.
 - **Du bestemmer.** Ingenting sendes automatisk. Du ser hele resultatet, kan fjerne felt og sender selv. Du kan trekke deg når som helst ved å si fra til Nikolai.
@@ -34,7 +34,9 @@ Krever Node.js 18 eller nyere.
 2. Start Claude Code i mappa: `claude`
 3. Lim inn teksten fra [PROMPT-claude-code.md](PROMPT-claude-code.md).
 
-Claude leser koden først, kjører `node collect.mjs --auto` og viser deg hvilke lab-repoer og e-poster skriptet fant. Du sier om det stemmer, ser hele resultatet og bestemmer om det skal lagres.
+Claude leser koden først og kjører `node collect.mjs --auto`. Skriptet tar med de kjente lab-repoene og lister alle andre repoer det fant som kandidater. Claude foreslår hvilke av dem som hører til laben, også design-, prototype-, portal- og dokumentasjonsrepoer, og du bekrefter eller justerer. Så ser du hele resultatet og bestemmer om det skal lagres.
+
+Har du få commits, er det helt greit. All Claude Code-bruken din telles uansett, og den er det viktigste.
 
 **Manuelt:**
 
@@ -42,7 +44,7 @@ Claude leser koden først, kjører `node collect.mjs --auto` og viser deg hvilke
 node collect.mjs --auto
 ```
 
-Finner lab-repoene og git-e-postene dine selv og viser en kort oppsummering (repo-navn og maskerte e-poster, bare i terminalen) før JSON-en. Mangler noe, legg til med `--lab digdir/repo` eller `--author din@example.no`. Er noe feil, fjern det med `--skip digdir/repo` eller `--skip din@example.no`. Du kan også velge mapper selv som før:
+Tar med de kjente lab-repoene og finner git-e-postene dine selv. Før JSON-en viser den en oppsummering, bare i terminalen: repoene som er tatt med, alle andre repoer den fant som kandidater (eier/navn, Claude-økter, dine commits i år og første linje i README) og maskerte e-poster. Kandidater tas bare med hvis du legger dem til med `--lab eier/navn`, eller `--lab mappenavn=navn` for lokale repoer uten remote. Legg til e-post med `--author din@example.no`. Fjern med `--skip eier/navn` eller `--skip din@example.no`. Du kan også velge mapper selv som før:
 
 ```sh
 node collect.mjs --list
@@ -55,7 +57,7 @@ Uten `--save` skrives resultatet bare til skjermen. Når du er fornøyd:
 node collect.mjs --auto --save ~/lab-wrapped-2026-fornavn.json
 ```
 
-Lagre utenfor denne mappa. Flere valg (`--omit`, `--only-lab`, `--lab-name`) står i [PRIVACY.md](PRIVACY.md).
+Lagre utenfor denne mappa. Flere valg (for eksempel `--omit` og `--lab-name`) står i [PRIVACY.md](PRIVACY.md).
 
 ### B. Du bruker Claude i nettleser eller app
 

@@ -47,10 +47,12 @@ const LAB_REPOS = [
   /^(digdir|altinn)\/brui$/,
   /^digdir\/skills$/,
   /^digdir\/lab-.+$/,
+  /^altinn\/hekketid$/,
+  /^digdir\/aivar-lab$/,
 ];
-const LAB_ORG = /^(digdir|altinn)\//i;
 const isLabSlug = slug => LAB_REPOS.some(re => re.test(slug.toLowerCase()));
 const NOREPLY = /^(\d+\+)?([a-z0-9-]+)@users\.noreply\.github\.com$/i;
+const README_NAMES = ['README.md', 'README', 'readme.md', 'Readme.md', 'README.rst', 'README.txt'];
 const maskEmail = e => { const [u, d] = e.replace(/^\d+\+/, '').split('@'); return `${u.slice(0, 1)}***@${d}`; };
 const BUILD_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS']);
@@ -303,14 +305,15 @@ async function main() {
   const pick = (r) => {
     labEntries.push({ prefix: r.dir, label: r.label });
     addRepo(r.dir, r.label);
-    picked.set(r.slug, (picked.get(r.slug) || 0) + 1);
+    picked.set(shownName(r), (picked.get(shownName(r)) || 0) + 1);
   };
   for (const r of found) if (r.lab && !skips.has(r.slug.toLowerCase())) pick(r);
   for (const spec of list('lab')) {
     const [p, forced] = spec.split('=');
     const dir = realOr(expand(p));
     if (!fs.existsSync(dir)) {
-      const bySlug = AUTO && /^[\w.-]+\/[\w.-]+$/.test(p) ? found.filter(r => r.slug.toLowerCase() === p.toLowerCase()) : [];
+      const bySlug = !AUTO ? [] : /^[\w.-]+\/[\w.-]+$/.test(p) ? found.filter(r => r.slug.toLowerCase() === p.toLowerCase())
+        : /^[\w.-]+$/.test(p) ? found.filter(r => !r.slug && path.basename(r.dir) === p) : [];
       if (bySlug.length) { for (const r of bySlug) if (!r.lab) pick({ ...r, label: forced || r.label }); }
       else log(`skip (not found): ${p}`);
       continue;
@@ -393,10 +396,12 @@ async function main() {
 
   let automated = 0;
   const all = [];
+  const otherCwds = {};
   for (const s of sessMap.values()) {
     if (!s.start && !Object.keys(s.modelMonth).length) continue;
     if (isAutomated(s.cwd)) { automated++; continue; }
     s.project = classify(s.cwd);
+    if (s.project === 'other' && s.cwd && s.prompts > 0) inc(otherCwds, s.cwd);
     if (onlyLab && s.project === 'other') continue;
     all.push(s);
   }
@@ -541,16 +546,20 @@ async function main() {
     log(`Saved to ${target}`);
   } else log('Not saved. Run again with --save to write the file.');
 
+  function authorArgs(dir) {
+    const emails = [...new Set([...authorEmails, git(dir, ['config', 'user.email'])].filter(Boolean).map(e => e.toLowerCase()))].filter(e => !skips.has(e));
+    return emails.length ? ['--all', '--no-merges', '--fixed-strings', '--regexp-ignore-case', `--since=${YEAR}-01-01T00:00:00`, `--until=${YEAR + 1}-01-01T00:00:00`, ...emails.map(e => '--author=' + e)] : null;
+  }
+
   function gitStats() {
     const repos = {};
     const seen = new Set();
     const total = { commits: 0, added: 0, removed: 0, nightCommits: 0, weekendCommits: 0, claudeCoAuthored: 0 };
     const hours = new Array(24).fill(0);
     for (const { dir, label } of gitRepos.values()) {
-      const emails = [...new Set([...authorEmails, git(dir, ['config', 'user.email'])].filter(Boolean).map(e => e.toLowerCase()))].filter(e => !skips.has(e));
-      if (!emails.length) continue;
-      const pats = emails.map(e => '--author=' + e);
-      const raw = git(dir, ['log', '--all', '--no-merges', '--fixed-strings', '--regexp-ignore-case', `--since=${YEAR}-01-01T00:00:00`, `--until=${YEAR + 1}-01-01T00:00:00`, ...pats,
+      const args = authorArgs(dir);
+      if (!args) continue;
+      const raw = git(dir, ['log', ...args,
         '--format=%x1e%H%x09%aI%x09%(trailers:key=Co-authored-by,valueonly,separator=%x1f)', '--numstat']);
       if (raw == null) continue;
       const r = (repos[label] ||= { commits: 0, added: 0, removed: 0, byMonth: {}, firstDate: null, lastDate: null, nightCommits: 0, weekendCommits: 0, claudeCoAuthored: 0 });
@@ -647,8 +656,8 @@ async function main() {
       remotes.sort((a, b) => (b.name === 'origin') - (a.name === 'origin'));
       const labRemote = remotes.find(r => isLabSlug(r.slug));
       const shown = labRemote || remotes[0];
-      if (!shown) { out.push({ dir, email, slug: '', label: path.basename(dir), lab: false, maybe: false }); continue; }
-      out.push({ dir, email, slug: shown.slug, label: shown.slug.split('/')[1], lab: !!labRemote, maybe: !labRemote && LAB_ORG.test(shown.slug) });
+      if (!shown) { out.push({ dir, email, slug: '', label: path.basename(dir), lab: false }); continue; }
+      out.push({ dir, email, slug: shown.slug, label: shown.slug.split('/')[1], lab: !!labRemote });
     }
     return out;
   }
@@ -670,19 +679,63 @@ async function main() {
     return out;
   }
 
+  function shownName(r) { return r.slug || `lokal, uten remote: ${path.basename(r.dir)}`; }
+
+  function readmeLine(dir) {
+    for (const n of README_NAMES) {
+      let text; try { text = fs.readFileSync(path.join(dir, n), 'utf8').slice(0, 20000); } catch { continue; }
+      for (const raw of text.replace(/<!--[\s\S]*?-->|<[^>]*>/g, '\n').split('\n')) {
+        const l = raw.replace(/^[#=>*\s-]+/, '').trim();
+        if (!l || /^(!\[|\[!|```)/.test(l)) continue;
+        return l.length > 100 ? l.slice(0, 99) + '…' : l;
+      }
+      return '';
+    }
+    return '';
+  }
+
+  function candidates() {
+    const covered = d => labEntries.some(e => d === e.prefix || d.startsWith(e.prefix + path.sep));
+    const groups = new Map();
+    for (const r of found) {
+      if (r.lab || covered(r.dir) || (r.slug && skips.has(r.slug.toLowerCase()))) continue;
+      const k = shownName(r);
+      if (!groups.has(k)) groups.set(k, { name: k, dirs: [] });
+      groups.get(k).dirs.push(r.dir);
+    }
+    const cwds = Object.entries(otherCwds).map(([cwd, n]) => [realOr(cwd.split(/[\\/]\.claude[\\/]worktrees[\\/]/)[0]), n]);
+    for (const c of groups.values()) {
+      const hashes = new Set();
+      for (const dir of c.dirs) {
+        const args = authorArgs(dir);
+        const raw = args ? git(dir, ['log', ...args, '--format=%H']) : null;
+        for (const h of (raw || '').split('\n')) if (h) hashes.add(h);
+      }
+      c.commits = hashes.size;
+      c.sessions = cwds.reduce((t, [cwd, n]) => t + (c.dirs.some(d => cwd === d || cwd.startsWith(d + path.sep)) ? n : 0), 0);
+      c.readme = c.dirs.map(readmeLine).find(Boolean) || '';
+    }
+    return [...groups.values()].sort((a, b) => b.sessions - a.sessions || b.commits - a.commits || a.name.localeCompare(b.name));
+  }
+
   function printAutoSummary(g) {
-    const maybe = [...new Set(found.filter(r => r.maybe && !picked.has(r.slug)).map(r => r.slug))].sort();
-    const skipped = [...new Set(found.filter(r => skips.has(r.slug.toLowerCase())).map(r => r.slug))].sort();
+    const skipped = [...new Set(found.filter(r => r.slug && skips.has(r.slug.toLowerCase())).map(r => r.slug))].sort();
+    const cands = candidates();
     const lines = ['', '=== Lab Wrapped --auto: sjekk dette (vises bare her, er ikke med i JSON-en) ===',
-      `Fant ${found.length} git-mapper på maskinen.`, '', 'Lab-repoer som er tatt med:'];
-    for (const [slug, n] of [...picked].sort()) lines.push(`  ${slug}${n > 1 ? ` (${n} mapper)` : ''}`);
+      `Fant ${found.length} git-mapper på maskinen.`, '', 'Tatt med (sikre lab-repoer og det du har lagt til med --lab):'];
+    for (const [name, n] of [...picked].sort()) lines.push(`  ${name}${n > 1 ? ` (${n} mapper)` : ''}`);
     if (!picked.size) lines.push('  (ingen)');
-    if (maybe.length) { lines.push('', 'Kanskje lab (ikke tatt med; legg til med --lab eier/navn):'); for (const m of maybe) lines.push('  ' + m); }
+    if (cands.length) {
+      lines.push('', `Kandidater, IKKE tatt med (${cands.length}). Legg til med --lab eier/navn, eller --lab mappenavn=navn for lokale repoer.`,
+        `Tall: Claude-økter i ${YEAR} | dine commits i ${YEAR} | første linje i README`);
+      for (const c of cands) lines.push(`  ${c.name}  | ${c.sessions} økter | ${c.commits} commits${c.readme ? ` | ${c.readme}` : ''}`);
+    }
     if (skipped.length) { lines.push('', 'Hoppet over med --skip:'); for (const m of skipped) lines.push('  ' + m); }
     lines.push('', 'E-poster brukt til å finne dine commits (bare lokalt):');
     for (const e of [...new Set([...authorEmails].map(maskEmail))].sort()) lines.push('  ' + e);
     if (!authorEmails.size) lines.push('  (ingen; legg til med --author e-post)');
-    lines.push('', `Commits funnet i ${YEAR}: ${g?.commits ?? 0} i ${Object.keys(g?.repos || {}).length} repo(er).`,
+    lines.push('', `Commits funnet i ${YEAR} i repoene som er tatt med: ${g?.commits ?? 0} i ${Object.keys(g?.repos || {}).length} repo(er).`,
+      'All Claude Code-bruk telles uansett; repoer utenfor lab heter bare «other» i JSON-en.',
       'Endre: --lab eier/navn eller --author e-post legger til, --skip eier/navn eller --skip e-post fjerner.', '');
     log(lines.join('\n'));
   }
