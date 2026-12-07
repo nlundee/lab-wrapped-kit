@@ -5,7 +5,7 @@
 ---
 
 ```text
-Hjelp meg med et valgfritt bidrag til Lab Wrapped 2026, en morsom årsoppsummering 17. desember for RnD KI-laben i Digdir og dem laben har jobbet tett med (KA, genki, KI Norge). Snakk norsk og hold det kort.
+Hjelp meg med et valgfritt bidrag til Lab Wrapped 2026, en morsom årsoppsummering 14. desember for R&D KI-laben i Digdir og dem laben har jobbet tett med (KA, genki, KI Norge). Snakk norsk og hold det kort.
 
 Les først README.md hvis jeg har lagt den ved, så du kjenner reglene for personvern. Skriptet collect.mjs som README nevner gjelder bare Claude Code og skal ikke brukes her.
 

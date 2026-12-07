@@ -1,8 +1,8 @@
 # Lab Wrapped 2026: datakit
 
-> **Hvem er dette for?** Denne kiten er laget for RnD KI-laben i Digdir og kollegaene vi har jobbet tett med i 2026, som en del av årsoppsummeringen Lab Wrapped 2026. Repoet er offentlig så det er lett å lese og dele, men det er ikke et generelt verktøy, og vi tar ikke imot svar fra andre. Koden kan du likevel gjerne se på eller gjenbruke etter lisensen.
+> **Hvem er dette for?** Denne kiten er laget for R&D KI-laben i Digdir og kollegaene vi har jobbet tett med i 2026, som en del av årsoppsummeringen Lab Wrapped 2026. Repoet er offentlig så det er lett å lese og dele, men det er ikke et generelt verktøy, og vi tar ikke imot svar fra andre. Koden kan du likevel gjerne se på eller gjenbruke etter lisensen.
 >
-> *English: a small, local-only kit for the RnD AI lab at Digdir (the Norwegian Digitalisation Agency) and its collaborators, used for our internal 2026 year-in-review. Public for transparency; not a general tool, and we only collect answers from the team.*
+> *English: a small, local-only kit for the R&D AI lab at Digdir (the Norwegian Digitalisation Agency) and its collaborators, used for our internal 2026 year-in-review. Public for transparency; not a general tool, and we only collect answers from the team.*
 
 Et valgfritt tillegg til Lab Wrapped-skjemaet. Fyll ut skjemaet først. Vil du i tillegg bidra med tall fra din egen bruk av Claude, kan du bruke denne kiten. Det tar 5 til 10 minutter.
 
@@ -10,8 +10,8 @@ Et valgfritt tillegg til Lab Wrapped-skjemaet. Fyll ut skjemaet først. Vil du i
 
 ## Kort om personvern
 
-- **Ingen nettverk.** Skriptet gjør ingen nettverkskall. Det leser lokale filer og kjører lokale `git`-kommandoer, ingenting annet.
-- **Bare tall ut.** Resultatet er en JSON med antall, datoer, modellnavn, verktøy-, skill- og MCP-navn og navnene på lab-repoene du selv velger.
+- **Ingen nettverk.** Skriptet gjør ingen nettverkskall, heller ikke med `--auto`. Det leser lokale filer og kjører lokale `git`-kommandoer, ingenting annet.
+- **Bare tall ut.** Resultatet er en JSON med antall, datoer, modellnavn, verktøy-, skill- og MCP-navn og navnene på lab-repoene du godkjenner.
 - **Dette forlater aldri maskinen:** prompttekst, svar fra Claude, filstier, e-postadresser, kode og commit-meldinger. Skriptet leser promptene lokalt for å telle (for eksempel ord og «takk»), men skriver aldri ut teksten.
 - **Innebygd sperre.** Inneholder resultatet en streng med `/`, `\`, `@`, linjeskift eller mer enn 64 tegn, stopper skriptet uten å skrive ut eller lagre noe.
 - **Du bestemmer.** Ingenting sendes automatisk. Du ser hele resultatet, kan fjerne felt og sender selv. Du kan trekke deg når som helst ved å si fra til Nikolai.
@@ -24,24 +24,35 @@ Alle felt og hvordan de regnes ut står i [PRIVACY.md](PRIVACY.md). Hele skripte
 
 Krever Node.js 18 eller nyere.
 
-**Enklest:** last ned eller klon repoet, åpne Claude Code i mappa og lim inn teksten fra [PROMPT-claude-code.md](PROMPT-claude-code.md). Claude leser koden først, kjører skriptet og går gjennom resultatet med deg.
+**Enklest, tre steg:**
+
+1. Klon repoet (eller last det ned som ZIP og pakk det ut):
+   ```sh
+   git clone https://github.com/nlundee/lab-wrapped-kit.git
+   cd lab-wrapped-kit
+   ```
+2. Start Claude Code i mappa: `claude`
+3. Lim inn teksten fra [PROMPT-claude-code.md](PROMPT-claude-code.md).
+
+Claude leser koden først, kjører `node collect.mjs --auto` og viser deg hvilke lab-repoer og e-poster skriptet fant. Du sier om det stemmer, ser hele resultatet og bestemmer om det skal lagres.
 
 **Manuelt:**
 
 ```sh
-node collect.mjs --list
+node collect.mjs --auto
 ```
 
-Viser mappene der du har brukt Claude Code i år (bare i terminalen din). Velg lab-repoene og kjør:
+Finner lab-repoene og git-e-postene dine selv og viser en kort oppsummering (repo-navn og maskerte e-poster, bare i terminalen) før JSON-en. Mangler noe, legg til med `--lab digdir/repo` eller `--author din@example.no`. Er noe feil, fjern det med `--skip digdir/repo` eller `--skip din@example.no`. Du kan også velge mapper selv som før:
 
 ```sh
+node collect.mjs --list
 node collect.mjs --lab ~/kode/genki,~/kode/altinn-studio --author din@example.no
 ```
 
 Uten `--save` skrives resultatet bare til skjermen. Når du er fornøyd:
 
 ```sh
-node collect.mjs --lab ... --save ~/lab-wrapped-2026-fornavn.json
+node collect.mjs --auto --save ~/lab-wrapped-2026-fornavn.json
 ```
 
 Lagre utenfor denne mappa. Flere valg (`--omit`, `--only-lab`, `--lab-name`) står i [PRIVACY.md](PRIVACY.md).
