@@ -63,6 +63,10 @@ Lagre utenfor denne mappa. Flere valg (for eksempel `--omit` og `--lab-name`) st
 
 Åpne en ny samtale og lim inn teksten fra [PROMPT-claude-chat.md](PROMPT-claude-chat.md). Claude lager en kort tekstblokk som du leser over og retter.
 
+### C. Bonus: én historie fra Claude Code
+
+Tallene over sier ikke hva du faktisk brukte Claude Code til. Hva er det morsomste eller rareste du har gjort med det i år? Husker du det, send to-tre setninger til Nikolai. Hvis ikke: start `claude` og lim inn teksten fra [PROMPT-claude-code-story.md](PROMPT-claude-code-story.md). Claude ser bare på titler og første melding i øktene dine, lokalt, foreslår noen kandidater, og du godkjenner teksten før du sender den selv.
+
 ## Se over før du sender
 
 1. Les hele JSON-en (eller tekstblokken).
